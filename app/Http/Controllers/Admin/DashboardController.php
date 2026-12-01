@@ -30,8 +30,9 @@ class DashboardController extends Controller
 
         if ($organization) {
             $locationCount = $organization->locations()->where('is_active', true)->count();
+            $consolidatedReportAvailable = $organization->reportingDescendants()->isNotEmpty();
 
-            return view('admin.overview', compact('organization', 'locationCount', 'recentEntries', 'recentHours', 'recent'));
+            return view('admin.overview', compact('organization', 'locationCount', 'recentEntries', 'recentHours', 'recent', 'consolidatedReportAvailable'));
         }
 
         $withoutAdmins = Organization::whereDoesntHave('users', fn ($q) => $q->where('organization_user.role', 'admin'));
@@ -66,6 +67,8 @@ class DashboardController extends Controller
     public function reports(Request $request): View
     {
         $query = $this->filteredQuery($request);
+        $organization = $request->user()->adminOrganization();
+        $consolidatedReportAvailable = $organization?->reportingDescendants()->isNotEmpty() ?? false;
         $stats = $this->buildStats($query);
         $byLocation = (clone $query)->selectRaw('location_id, SUM(hours) as total, COUNT(*) as submissions')
             ->groupBy('location_id')->with('location')->orderByDesc('total')->get();
@@ -77,7 +80,48 @@ class DashboardController extends Controller
             ->map(fn ($rows) => (float) $rows->sum('total'));
         $recent = (clone $query)->with(['location', 'specialEvent', 'organization'])->latest()->limit(10)->get();
 
-        return view('admin.reports', compact('stats', 'byLocation', 'byEvent', 'byMonth', 'recent') + $this->filterOptions($request));
+        return view('admin.reports', compact('stats', 'byLocation', 'byEvent', 'byMonth', 'recent', 'consolidatedReportAvailable') + $this->filterOptions($request));
+    }
+
+    public function consolidatedReports(Request $request): View
+    {
+        $organization = $request->user()->adminOrganization();
+        abort_unless($organization, 403);
+        $data = $request->validate([
+            'date_from' => 'nullable|date',
+            'date_to' => ['nullable', 'date', ...($request->filled('date_from') ? ['after_or_equal:date_from'] : [])],
+        ]);
+        $organizations = collect([$organization])->merge($organization->reportingDescendants())->values();
+        $query = VolunteerEntry::whereIn('organization_id', $organizations->pluck('id'))
+            ->when(! empty($data['date_from']), fn ($query) => $query->whereDate('volunteered_at', '>=', $data['date_from']))
+            ->when(! empty($data['date_to']), fn ($query) => $query->whereDate('volunteered_at', '<=', $data['date_to']));
+        $totalsByOrganization = (clone $query)
+            ->selectRaw('organization_id, COUNT(*) as submissions, SUM(hours) as total_hours')
+            ->selectRaw('SUM(CASE WHEN is_group_total = 1 THEN hours ELSE 0 END) as group_hours')
+            ->selectRaw('SUM(CASE WHEN is_group_total = 0 THEN hours ELSE 0 END) as individual_hours')
+            ->selectRaw('SUM(CASE WHEN is_group_total = 1 THEN COALESCE(participant_count, 0) ELSE 0 END) as reported_participations')
+            ->groupBy('organization_id')->get()->keyBy('organization_id');
+        $breakdown = $organizations->map(function ($item) use ($totalsByOrganization) {
+            $totals = $totalsByOrganization->get($item->id);
+
+            return [
+                'organization' => $item,
+                'submissions' => (int) ($totals->submissions ?? 0),
+                'total_hours' => (float) ($totals->total_hours ?? 0),
+                'individual_hours' => (float) ($totals->individual_hours ?? 0),
+                'group_hours' => (float) ($totals->group_hours ?? 0),
+                'reported_participations' => (int) ($totals->reported_participations ?? 0),
+            ];
+        });
+        $summary = [
+            'submissions' => $breakdown->sum('submissions'),
+            'total_hours' => $breakdown->sum('total_hours'),
+            'individual_hours' => $breakdown->sum('individual_hours'),
+            'group_hours' => $breakdown->sum('group_hours'),
+            'reported_participations' => $breakdown->sum('reported_participations'),
+        ];
+
+        return view('admin.consolidated-reports', compact('organization', 'breakdown', 'summary', 'data'));
     }
 
     public function volunteerActivity(Request $request): View

@@ -39,6 +39,9 @@ class AuditObserver
         if ($model instanceof VolunteerEntry) {
             $this->record($model, 'entry.updated', 'hours', $model->is_group_total ? 'Updated a group total' : 'Updated a volunteer hour entry', $model->volunteer_user_id, $metadata);
         } elseif ($model instanceof Organization) {
+            if ($model->wasChanged(['parent_organization_id', 'allow_parent_reporting'])) {
+                $this->record($model, 'organization.hierarchy_updated', 'organization', 'Updated organization hierarchy', metadata: $metadata);
+            }
             if ($model->wasChanged('is_active')) {
                 $this->record($model, $model->is_active ? 'organization.activated' : 'organization.deactivated',
                     'organization', $model->is_active ? 'Activated the organization' : 'Deactivated the organization');
@@ -63,6 +66,7 @@ class AuditObserver
             ],
             $model instanceof Organization => [
                 'name' => 'Name', 'slug' => 'Public URL', 'logo_path' => 'Logo', 'accent_color' => 'Brand color', 'settings' => 'Form settings',
+                'parent_organization_id' => 'Parent organization', 'allow_parent_reporting' => 'Parent-level reporting access',
             ],
             $model instanceof Location => [
                 'name' => 'Name', 'slug' => 'URL', 'description' => 'Description', 'is_active' => 'Availability',

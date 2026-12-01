@@ -28,10 +28,58 @@ class OrganizationController extends Controller
     public function show(Organization $organization): View
     {
         $this->requireSuperAdmin();
-        $organization->loadCount(['locations', 'volunteerEntries', 'specialEvents']);
+        $organization->load(['parentOrganization', 'childOrganizations' => fn ($query) => $query->withCount('volunteerEntries')->orderBy('name')])
+            ->loadCount(['locations', 'volunteerEntries', 'specialEvents']);
         $administrators = $organization->users()->wherePivot('role', 'admin')->orderBy('name')->get();
+        $excludedParentIds = $organization->descendants()->modelKeys();
+        $excludedParentIds[] = $organization->id;
+        $parentOptions = Organization::whereNotIn('id', $excludedParentIds)->orderBy('name')->get();
 
-        return view('admin.organizations.show', compact('organization', 'administrators'));
+        return view('admin.organizations.show', compact('organization', 'administrators', 'parentOptions'));
+    }
+
+    public function updateHierarchy(Request $request, Organization $organization): RedirectResponse
+    {
+        $this->requireSuperAdmin();
+        $data = $request->validate([
+            'parent_organization_id' => ['nullable', 'integer', Rule::exists('organizations', 'id')->whereNull('deleted_at')],
+            'allow_parent_reporting' => 'nullable|boolean',
+        ]);
+        $parentId = filled($data['parent_organization_id'] ?? null) ? (int) $data['parent_organization_id'] : null;
+
+        if ($parentId !== null) {
+            $cursor = Organization::findOrFail($parentId);
+            $visited = [];
+            while ($cursor) {
+                if ($cursor->id === $organization->id || isset($visited[$cursor->id])) {
+                    throw ValidationException::withMessages([
+                        'parent_organization_id' => 'This parent would create a circular organization hierarchy.',
+                    ]);
+                }
+                $visited[$cursor->id] = true;
+                $cursor = $cursor->parent_organization_id
+                    ? Organization::find($cursor->parent_organization_id)
+                    : null;
+            }
+        }
+
+        $organization->parent_organization_id = $parentId;
+        $organization->allow_parent_reporting = $parentId !== null && (bool) ($data['allow_parent_reporting'] ?? false);
+        $organization->save();
+
+        return redirect()->route('admin.organizations.show', $organization)
+            ->with('success', 'Organization hierarchy updated.');
+    }
+
+    public function updateChildReporting(Request $request, Organization $organization, Organization $child): RedirectResponse
+    {
+        $this->requireSuperAdmin();
+        abort_unless($child->parent_organization_id === $organization->id, 404);
+        $data = $request->validate(['allow_parent_reporting' => ['required', 'boolean']]);
+        $child->update(['allow_parent_reporting' => (bool) $data['allow_parent_reporting']]);
+
+        return redirect()->route('admin.organizations.show', $organization)
+            ->with('success', 'Parent-level reporting access updated.');
     }
 
     public function inviteAdministrator(Request $request, Organization $organization): RedirectResponse
@@ -96,7 +144,8 @@ class OrganizationController extends Controller
             $filters['page'] = $request->integer('page');
         }
         $request->session()->put('platform_organization_filters', $filters);
-        $organizations = Organization::withCount(['locations', 'volunteerEntries', 'users as administrators_count' => fn ($q) => $q->where('organization_user.role', 'admin')])
+        $organizations = Organization::with('parentOrganization')
+            ->withCount(['childOrganizations', 'locations', 'volunteerEntries', 'users as administrators_count' => fn ($q) => $q->where('organization_user.role', 'admin')])
             ->when(! empty($validated['search']), fn ($q) => $q->where('name', 'like', '%'.trim($validated['search']).'%'))
             ->when(! empty($validated['status']), fn ($q) => $q->where('is_active', $validated['status'] === 'active'))
             ->orderBy('name')

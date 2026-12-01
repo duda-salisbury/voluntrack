@@ -62,6 +62,7 @@ Route::middleware(['admin'])->prefix('admin')->name('admin.')->group(function ()
     Route::get('/overview', [DashboardController::class, 'overview'])->name('overview');
     Route::get('/stats', [DashboardController::class, 'stats'])->name('stats');
     Route::get('/reports', [DashboardController::class, 'reports'])->name('reports');
+    Route::get('/reports/consolidated', [DashboardController::class, 'consolidatedReports'])->name('reports.consolidated');
     Route::get('/reports/export', [DashboardController::class, 'export'])->name('reports.export');
     Route::get('/volunteer-activity', [DashboardController::class, 'volunteerActivity'])->name('volunteer-activity');
     Route::get('/activity', [ActivityController::class, 'index'])->name('activity.index');
@@ -94,6 +95,10 @@ Route::middleware(['admin'])->prefix('admin')->name('admin.')->group(function ()
     Route::resource('organizations', OrganizationController::class);
     Route::post('organizations/{organization}/administrators', [OrganizationController::class, 'inviteAdministrator'])
         ->middleware('throttle:6,1')->name('organizations.administrators');
+    Route::put('organizations/{organization}/hierarchy', [OrganizationController::class, 'updateHierarchy'])
+        ->name('organizations.hierarchy.update');
+    Route::patch('organizations/{organization}/children/{child}/reporting', [OrganizationController::class, 'updateChildReporting'])
+        ->name('organizations.children.reporting');
     Route::patch('organizations/{organization}/toggle-active', [OrganizationController::class, 'toggleActive'])
         ->name('organizations.toggle-active');
 

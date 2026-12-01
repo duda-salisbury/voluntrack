@@ -29,6 +29,7 @@
                 <a href="{{ route('admin.special-events.index') }}"><strong>Special events</strong><span>Bring your community together &rarr;</span></a>
                 <a href="{{ route('admin.volunteer-activity') }}"><strong>Volunteer activity</strong><span>Explore contributions &rarr;</span></a>
                 <a href="{{ route('admin.reports') }}"><strong>Reports</strong><span>Explore your impact &rarr;</span></a>
+                @if($consolidatedReportAvailable)<a href="{{ route('admin.reports.consolidated') }}"><strong>Consolidated reporting</strong><span>View authorized chapter totals &rarr;</span></a>@endif
             </div>
         </section>
     @else

@@ -13,7 +13,7 @@
         <tbody>
         @forelse($organizations as $organization)
             <tr>
-                <td><a class="fw-semibold" href="{{ route('admin.organizations.show', $organization) }}">{{ $organization->name }}</a><span class="d-block text-muted small">/{{ $organization->slug }}</span></td>
+                <td><a class="fw-semibold" href="{{ route('admin.organizations.show', $organization) }}">{{ $organization->name }}</a><span class="d-block text-muted small">/{{ $organization->slug }}</span>@if($organization->parentOrganization)<span class="d-block small text-muted">Part of {{ $organization->parentOrganization->name }}</span>@elseif($organization->child_organizations_count)<span class="d-block small text-muted">Parent organization · {{ $organization->child_organizations_count }} {{ \Illuminate\Support\Str::plural('chapter', $organization->child_organizations_count) }}</span>@else<span class="d-block small text-muted">Standalone</span>@endif</td>
                 <td><span class="badge {{ $organization->is_active ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border border-secondary-subtle' }}">{{ $organization->is_active ? 'Active' : 'Inactive' }}</span></td>
                 <td>{{ number_format($organization->administrators_count) }} @if($organization->administrators_count === 0)<span class="badge bg-warning-subtle text-dark">Needs access</span>@endif</td>
                 <td>{{ number_format($organization->locations_count) }}</td><td>{{ number_format($organization->volunteer_entries_count) }}</td>

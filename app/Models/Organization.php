@@ -7,12 +7,18 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 
 class Organization extends Model
 {
     use SoftDeletes;
+
+    protected $attributes = [
+        'allow_parent_reporting' => false,
+    ];
 
     protected $fillable = [
         'name',
@@ -21,11 +27,14 @@ class Organization extends Model
         'accent_color',
         'is_active',
         'settings',
+        'parent_organization_id',
+        'allow_parent_reporting',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
         'settings'  => 'array',
+        'allow_parent_reporting' => 'boolean',
     ];
 
     // -------------------------------------------------------------------------
@@ -123,5 +132,49 @@ class Organization extends Model
     public function specialEvents(): HasMany
     {
         return $this->hasMany(SpecialEvent::class);
+    }
+
+    public function parentOrganization(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_organization_id');
+    }
+
+    public function childOrganizations(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_organization_id');
+    }
+
+    public function descendants(): Collection
+    {
+        return $this->collectDescendants(false);
+    }
+
+    public function reportingDescendants(): Collection
+    {
+        return $this->collectDescendants(true);
+    }
+
+    private function collectDescendants(bool $reportableOnly): Collection
+    {
+        $seen = [$this->getKey() => true];
+        $descendants = new Collection;
+        $queue = [$this];
+
+        while ($parent = array_shift($queue)) {
+            $children = $parent->childOrganizations()
+                ->when($reportableOnly, fn ($query) => $query->where('allow_parent_reporting', true))
+                ->orderBy('name')->get();
+            foreach ($children as $child) {
+                if (isset($seen[$child->getKey()])) {
+                    continue;
+                }
+
+                $seen[$child->getKey()] = true;
+                $descendants->push($child);
+                $queue[] = $child;
+            }
+        }
+
+        return $descendants;
     }
 }

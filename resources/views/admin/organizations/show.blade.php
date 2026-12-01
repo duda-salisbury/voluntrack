@@ -18,6 +18,63 @@
     @unless($organization->is_active)
         <div class="alert alert-warning">This organization is inactive. Its public form and administrator access are unavailable until you activate it in settings.</div>
     @endunless
+    <section class="card mb-4" aria-labelledby="hierarchy-title">
+        <div class="card-body">
+            <p class="eyebrow">Organization structure</p>
+            <h2 class="h4" id="hierarchy-title">Parent organization &amp; chapters</h2>
+            <p class="small text-muted">Affiliation does not share administrators or operational records. Parent administrators can only view this organization's reports when access is explicitly enabled.</p>
+            @if($organization->parentOrganization)
+                <p class="mb-3">Parent organization: <a class="fw-semibold" href="{{ route('admin.organizations.show', $organization->parentOrganization) }}">{{ $organization->parentOrganization->name }}</a></p>
+            @else
+                <p class="mb-3 text-muted">No parent organization assigned.</p>
+            @endif
+            <form method="POST" action="{{ route('admin.organizations.hierarchy.update', $organization) }}" class="row g-3 align-items-end">
+                @csrf
+                @method('PUT')
+                <div class="col-md-6">
+                    <label class="form-label" for="parent-organization">Parent organization</label>
+                    <select class="form-select" name="parent_organization_id" id="parent-organization">
+                        <option value="">None — standalone organization</option>
+                        @foreach($parentOptions as $parent)
+                            <option value="{{ $parent->id }}" @selected(old('parent_organization_id', $organization->parent_organization_id) == $parent->id)>{{ $parent->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <input type="hidden" name="allow_parent_reporting" value="0">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="allow_parent_reporting" id="allow-parent-reporting" value="1" @checked(old('allow_parent_reporting', $organization->allow_parent_reporting))>
+                        <label class="form-check-label" for="allow-parent-reporting">Allow parent administrators to view consolidated reports</label>
+                    </div>
+                </div>
+                <div class="col-md-2"><button class="btn btn-primary w-100">Save hierarchy</button></div>
+                @error('parent_organization_id')<div class="col-12 text-danger small">{{ $message }}</div>@enderror
+            </form>
+            @if($organization->childOrganizations->isNotEmpty())
+                <hr>
+                <h3 class="h5">Chapters / organizations</h3>
+                <div class="table-responsive"><table class="table align-middle mb-0">
+                    <thead><tr><th scope="col">Organization</th><th scope="col">Submissions</th><th scope="col">Consolidated reports</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+                    <tbody>
+                    @foreach($organization->childOrganizations as $child)
+                        <tr>
+                            <th scope="row" class="fw-normal"><a href="{{ route('admin.organizations.show', $child) }}">{{ $child->name }}</a></th>
+                            <td>{{ number_format($child->volunteer_entries_count) }}</td>
+                            <td>{{ $child->allow_parent_reporting ? 'Allowed' : 'Not allowed' }}</td>
+                            <td><form method="POST" action="{{ route('admin.organizations.children.reporting', [$organization, $child]) }}" class="d-flex flex-wrap gap-2 align-items-center">
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="allow_parent_reporting" value="0">
+                                <div class="form-check"><input class="form-check-input" type="checkbox" name="allow_parent_reporting" id="reporting-{{ $child->id }}" value="1" @checked($child->allow_parent_reporting)><label class="form-check-label small" for="reporting-{{ $child->id }}">Allow reports</label></div>
+                                <button class="btn btn-sm btn-outline-primary">Save</button>
+                            </form></td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table></div>
+            @endif
+        </div>
+    </section>
     <section class="share-panel mb-4" aria-labelledby="share-title">
         <div><p class="eyebrow">Ready to share</p><h2 id="share-title" class="h5">Your volunteer logging link</h2><p class="small text-muted">No account required. Share in a newsletter, on your website, or with your crew.</p></div>
         <label for="public-url" class="visually-hidden">Public logging URL</label>

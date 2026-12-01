@@ -663,7 +663,9 @@ class VolunteerWorkflowTest extends TestCase
 
         $this->get(route('home'))->assertOk()->assertDontSee('Community 00')
             ->assertSee('Track volunteer hours for your organization.')->assertSee('Log volunteer hours')->assertSee('Sign in')
-            ->assertSee('Voluntrack helps organizations collect volunteer hours.')->assertSee('a js7y project')
+            ->assertSee('Voluntrack helps organizations collect volunteer hours.')
+            ->assertSee('by something useful')
+            ->assertSee('href="https://somethinguseful.io"', false)
             ->assertDontSee('Make every hour count')->assertDontSee('Your community is waiting');
         $this->get(route('home', ['q' => 'C']))->assertOk()->assertDontSee('Community 00');
         $this->get(route('home', ['q' => 'Community']))->assertOk()
