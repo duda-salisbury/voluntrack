@@ -3,7 +3,8 @@
     $eventLocation = $selectedEvent && $selectedEvent->locations->count() === 1
         ? $locations->firstWhere('id', $selectedEvent->locations->first()->id)
         : null;
-    $selectedLocationId = old('location_id', $eventLocation?->id);
+    $requestedLocation = request('location') ? $locations->firstWhere('id', (int) request('location')) : null;
+    $selectedLocationId = old('location_id', $eventLocation?->id ?? $requestedLocation?->id);
     $selectedDate = old('volunteered_at', $selectedEvent?->starts_on->toDateString() ?? today()->toDateString());
 @endphp
 <form

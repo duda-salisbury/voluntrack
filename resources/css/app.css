@@ -237,3 +237,10 @@ a { text-underline-offset: .18em; }
     .org-event-body { flex-basis: calc(100% - 72px); }
     .org-event-action { margin-left: 72px; }
 }
+.org-link-list .org-place { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 0; color: #174b3c; text-decoration: none; border-radius: .6rem; }
+.org-link-list .org-place:hover { background: #f5f9f6; }
+.org-place-body { display: flex; flex-direction: column; min-width: 0; }
+.org-place-name { font-weight: 650; }
+.org-place-desc { font-size: .82rem; color: var(--vt-muted); line-height: 1.45; margin-top: .15rem; }
+.org-link-list .org-place-action { flex-shrink: 0; font-size: .85rem; font-weight: 650; white-space: nowrap; }
+.org-place-list li { padding: 0; }

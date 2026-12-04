@@ -84,11 +84,20 @@
             <section class="org-panel" aria-labelledby="places-heading">
                 <h2 id="places-heading" class="h5">Where to volunteer</h2>
                 @if($locations->isNotEmpty())
-                    <ul class="org-link-list org-link-list--plain">
+                    <ul class="org-link-list org-place-list">
                         @foreach($locations as $location)
-                            <li>{{ $location->name }}</li>
+                            <li>
+                                <a href="{{ route('org.hours.index', ['org' => $org, 'location' => $location->id]) }}" class="org-place">
+                                    <span class="org-place-body">
+                                        <span class="org-place-name">{{ $location->name }}</span>
+                                        @if($location->description)<span class="org-place-desc">{{ \Illuminate\Support\Str::limit($location->description, 110) }}</span>@endif
+                                    </span>
+                                    <span class="org-place-action">Log hours <span aria-hidden="true">&rsaquo;</span><span class="visually-hidden"> at {{ $location->name }}</span></span>
+                                </a>
+                            </li>
                         @endforeach
                     </ul>
+                    <p class="small text-muted mt-2 mb-0">Choose where you volunteered to start a log.</p>
                 @else
                     <p class="text-muted small mb-0">Locations will appear here once they are added.</p>
                 @endif

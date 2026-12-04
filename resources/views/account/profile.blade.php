@@ -15,6 +15,6 @@
             <div class="mb-3"><label class="form-label" for="new-password">New password</label><input id="new-password" name="password" type="password" class="form-control" autocomplete="new-password" minlength="8" required></div>
             <div class="mb-3"><label class="form-label" for="password-confirmation">Confirm password</label><input id="password-confirmation" name="password_confirmation" type="password" class="form-control" autocomplete="new-password" required></div><button class="btn btn-primary">Change password</button>
         </div></form>
-    </div><div class="col-lg-5"><div class="card"><div class="card-body"><h2 class="h5">Your organizations</h2>@forelse($memberships as $membership)<div class="organization-link"><strong>{{ $membership->name }}</strong><span>{{ ucfirst($membership->pivot->role) }}</span></div>@empty<p class="text-muted">You have not joined an organization yet.</p>@endforelse</div></div></div></div>
+    </div><div class="col-lg-5"><div class="card"><div class="card-body"><h2 class="h5">Your organizations</h2>@forelse($memberships as $membership)<a class="organization-link" href="{{ route('org.home', $membership) }}"><strong>{{ $membership->name }}</strong><span>{{ ucfirst($membership->pivot->role) }} &rsaquo;</span></a>@empty<p class="text-muted">You have not joined an organization yet.</p>@endforelse</div></div></div></div>
 </div>
 @endsection

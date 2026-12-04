@@ -116,4 +116,35 @@ class OrganizationHomepageTest extends TestCase
             ->assertSee('aria-label="Organization"', false)
             ->assertSee('href="'.url('/quiet-corner').'"', false);
     }
+
+    public function test_locations_on_the_homepage_open_the_form_with_that_location_selected(): void
+    {
+        $org = $this->organization('Quiet Corner', 'quiet-corner');
+        $saddle = Location::create(['organization_id' => $org->id, 'name' => 'Saddle Ridge', 'slug' => 'saddle-ridge', 'is_active' => true, 'description' => 'Main trailhead']);
+        $pine = Location::create(['organization_id' => $org->id, 'name' => 'Pine Hollow', 'slug' => 'pine-hollow', 'is_active' => true]);
+
+        $this->get('/quiet-corner')
+            ->assertOk()
+            ->assertSee('/quiet-corner/log-hours?location='.$saddle->id, false)
+            ->assertSee('/quiet-corner/log-hours?location='.$pine->id, false)
+            ->assertSee('Main trailhead');
+
+        $this->get('/quiet-corner/log-hours?location='.$pine->id)
+            ->assertOk()
+            ->assertSee('<option value="'.$pine->id.'" selected', false)
+            ->assertDontSee('<option value="'.$saddle->id.'" selected', false);
+    }
+
+    public function test_unknown_or_foreign_location_in_the_link_is_ignored(): void
+    {
+        $org = $this->organization('Quiet Corner', 'quiet-corner');
+        $other = $this->organization('Other Club', 'other-club');
+        $foreign = Location::create(['organization_id' => $other->id, 'name' => 'Elsewhere', 'slug' => 'elsewhere', 'is_active' => true]);
+        Location::create(['organization_id' => $org->id, 'name' => 'Local', 'slug' => 'local', 'is_active' => true]);
+
+        $this->get('/quiet-corner/log-hours?location='.$foreign->id)
+            ->assertOk()
+            ->assertDontSee('<option value="'.$foreign->id.'" selected', false);
+        $this->get('/quiet-corner/log-hours?location=not-a-number')->assertOk();
+    }
 }

@@ -15,5 +15,6 @@
         @auth
             <a href="{{ route('org.account.history', $org) }}" class="btn btn-outline-secondary mt-2">View my history</a>
         @endauth
+        <a href="{{ route('org.home', $org) }}" class="btn btn-link text-muted mt-1">Back to {{ $org->name }}</a>
     </div>
 </div>

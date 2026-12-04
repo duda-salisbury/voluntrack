@@ -670,10 +670,10 @@ class VolunteerWorkflowTest extends TestCase
         $this->get(route('home', ['q' => 'C']))->assertOk()->assertDontSee('Community 00');
         $this->get(route('home', ['q' => 'Community']))->assertOk()
             ->assertSee('Track volunteer hours for your organization.')->assertSee('Community 00')
-            ->assertSee('href="'.route('org.hours.index', ['org' => 'community-0']).'"', false)
+            ->assertSee('href="'.route('org.home', ['org' => 'community-0']).'"', false)
             ->assertDontSee('Community 10')->assertDontSee('Community inactive');
         $this->withHeaders(['HX-Request' => 'true'])->get(route('home', ['q' => 'Community']))
-            ->assertOk()->assertSee('Community 00')->assertSee('Community 09')->assertSee('Log hours')
+            ->assertOk()->assertSee('Community 00')->assertSee('Community 09')->assertSee('View')
             ->assertDontSee('Community 10')->assertDontSee('Community inactive');
         $this->get(route('home', ['q' => 'nothing-matches']))->assertSee('No organizations found.');
     }
@@ -689,7 +689,7 @@ class VolunteerWorkflowTest extends TestCase
         $this->actingAs($admin)->get(route('home', ['find' => 1]))->assertOk()->assertSee('My profile')->assertSee('My organizations')
             ->assertSee('name="find" value="1"', false);
         $this->withHeaders(['HX-Request' => 'true'])->get(route('home', ['find' => 1, 'q' => 'NEMBA']))
-            ->assertOk()->assertSee('QC NEMBA')->assertSee('Log hours');
+            ->assertOk()->assertSee('QC NEMBA')->assertSee('View');
         $this->flushHeaders();
         $organization->update(['is_active' => false]);
         $this->actingAs($admin->fresh())->get(route('home'))->assertOk()->assertSee('organization is unavailable');
