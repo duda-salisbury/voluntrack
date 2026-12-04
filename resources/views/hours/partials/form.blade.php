@@ -42,12 +42,16 @@
                 <label for="volunteered_at" class="form-label">{{ $org->config->labelDate }} <span class="text-danger">*</span></label>
                 <input type="date" name="volunteered_at" id="volunteered_at" class="form-control @error('volunteered_at') is-invalid @enderror"
                     value="{{ $selectedDate }}" max="{{ today()->toDateString() }}" required>
+                <div class="date-shortcuts" data-date-shortcuts hidden>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-set-date="today" aria-pressed="false">Today</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-set-date="yesterday" aria-pressed="false">Yesterday</button>
+                </div>
                 @error('volunteered_at')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 <div class="form-text" data-context-date-status role="status"></div>
             </div>
             <div class="{{ $events->isNotEmpty() ? 'col-md-4' : 'col-md-8' }}">
                 <label for="location_id" class="form-label">{{ $org->config->labelLocation }} <span class="text-muted fw-normal">(optional)</span></label>
-                <select name="location_id" id="location_id" class="form-select @error('location_id') is-invalid @enderror"
+                <select name="location_id" id="location_id" data-sheet="{{ $org->config->labelLocation }}" class="form-select @error('location_id') is-invalid @enderror"
                     data-remember-location="{{ $org->id }}" data-restore-location="{{ session()->hasOldInput('location_id') ? 'false' : 'true' }}">
                     <option value="">Choose {{ strtolower($org->config->labelLocation) }}...</option>
                     @foreach($locations as $location)
@@ -61,7 +65,7 @@
             @if($events->isNotEmpty())
             <div class="col-md-4">
                 <label for="special_event_id" class="form-label">Special event <span class="text-muted fw-normal">(optional)</span></label>
-                <select name="special_event_id" id="special_event_id" class="form-select @error('special_event_id') is-invalid @enderror">
+                <select name="special_event_id" id="special_event_id" data-sheet="Special event" class="form-select @error('special_event_id') is-invalid @enderror">
                     <option value="">No event</option>
                     @foreach(['Recent and upcoming' => $events->filter(fn ($event) => ($event->ends_on ?? $event->starts_on)->gte(today()->subDays(30)))->sortBy('starts_on'), 'Earlier events' => $events->filter(fn ($event) => ($event->ends_on ?? $event->starts_on)->lt(today()->subDays(30)))->sortByDesc('starts_on')] as $group => $groupEvents)
                         @if($groupEvents->isNotEmpty())
@@ -77,16 +81,16 @@
             </div>
             @endif
         </div>
-        @if($events->isNotEmpty())<p class="form-text mt-n1 mb-3">Event dates and locations can be changed when needed.</p>@endif
     </div>
 
     <fieldset class="mb-3">
-        <legend class="form-label">{{ $org->config->labelHours }} <span class="text-danger">*</span></legend>
+        <legend class="form-label">Time volunteered <span class="text-danger">*</span></legend>
         <div class="row g-2">
-            <div class="col-6"><label for="duration_hours" class="form-label">Hours</label><input type="number" name="duration_hours" id="duration_hours" class="form-control @error('duration_hours') is-invalid @enderror" min="0" max="24" step="1" inputmode="numeric" placeholder="0" value="{{ old('duration_hours') }}" @if($org->config->showHoursHint) aria-describedby="duration-help" @endif>@error('duration_hours')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
-            <div class="col-6"><label for="duration_minutes" class="form-label">Minutes</label><input type="number" name="duration_minutes" id="duration_minutes" class="form-control @error('duration_minutes') is-invalid @enderror" min="0" max="59" step="1" inputmode="numeric" placeholder="0" value="{{ old('duration_minutes') }}" @if($org->config->showHoursHint) aria-describedby="duration-help" @endif>@error('duration_minutes')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+            <div class="col-6"><label for="duration_hours" class="form-label">Hours <span class="text-muted fw-normal">(0&ndash;24)</span></label><input type="number" name="duration_hours" id="duration_hours" class="form-control @error('duration_hours') is-invalid @enderror" min="0" max="24" step="1" inputmode="numeric" value="{{ old('duration_hours') }}" @if($org->config->showHoursHint) aria-describedby="duration-help" @endif>@error('duration_hours')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+            <div class="col-6"><label for="duration_minutes" class="form-label">Minutes <span class="text-muted fw-normal">(0&ndash;59)</span></label><input type="number" name="duration_minutes" id="duration_minutes" class="form-control @error('duration_minutes') is-invalid @enderror" min="0" max="59" step="1" inputmode="numeric" value="{{ old('duration_minutes') }}" @if($org->config->showHoursHint) aria-describedby="duration-help" @endif>@error('duration_minutes')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
         </div>
         @if($org->config->showHoursHint)<div id="duration-help" class="form-text">Enter a total between 1 minute and 24 hours.</div>@endif
+        <div class="volunteer-total" data-hours-total-for aria-live="polite"></div>
         @error('hours')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
     </fieldset>
 
@@ -108,8 +112,8 @@
     </details>
     @endif
 
-    <div class="d-grid">
-        <button type="submit" class="btn btn-log" @disabled($locations->isEmpty())>
+    <div class="volunteer-submit">
+        <button type="submit" class="btn btn-log w-100" @disabled($locations->isEmpty())>
             {{ $org->config->submitButtonText }}
             <span class="htmx-indicator spinner-border spinner-border-sm ms-2" role="status" aria-hidden="true"></span>
         </button>

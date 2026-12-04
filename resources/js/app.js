@@ -97,6 +97,9 @@ function updateVolunteerContext(form, initialize = false) {
 }
 
 function initializeForms() {
+    initializePickers();
+    initializeHoursTotal();
+    initializeDateShortcuts();
     document.querySelectorAll('[data-anon-token]').forEach(input => {
         if (input.value) return;
         try {
@@ -150,7 +153,6 @@ document.addEventListener('change', event => {
     }
     if (volunteerForm && event.target.matches('[name="special_event_id"]') && event.target.value) {
         volunteerForm.querySelector('[name="volunteered_at"]').value = event.target.selectedOptions[0].dataset.eventDate;
-        volunteerForm.querySelector('[name="location_id"]').value = '';
     }
     if (eventForm && event.target.matches('[name="special_event_id"]')) updateEventLocations(eventForm);
     if (volunteerForm && event.target.matches('[name="special_event_id"], [name="location_id"], [name="volunteered_at"]')) {
@@ -324,3 +326,145 @@ document.addEventListener('htmx:sendError', event => {
     showRequestError('Connection lost. Your change was not confirmed. Check your connection before trying again.');
 });
 document.addEventListener('DOMContentLoaded', initializeForms);
+
+/* Bottom-sheet pickers for long choice lists on the volunteer form.
+   The native <select> stays in the form (it submits, and works without JS);
+   the sheet only changes its value and dispatches a change event. */
+function initializePickers() {
+    const bootstrapSheet = window.bootstrap?.Offcanvas;
+    document.querySelectorAll('select[data-sheet]:not([data-picker-ready])').forEach(select => {
+        select.dataset.pickerReady = 'true';
+        select.classList.add('visually-hidden');
+        select.tabIndex = -1;
+
+        const id = select.id;
+        const sheetId = `${id}-sheet`;
+        const title = select.dataset.sheet;
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'form-select picker-trigger';
+        trigger.id = `${id}-trigger`;
+        trigger.setAttribute('aria-haspopup', 'dialog');
+        trigger.setAttribute('aria-controls', sheetId);
+        const label = document.querySelector(`label[for="${id}"]`);
+        if (label) {
+            label.htmlFor = trigger.id;
+            label.id ||= `${id}-label`;
+            trigger.setAttribute('aria-labelledby', `${label.id} ${trigger.id}`);
+        }
+        select.after(trigger);
+
+        const sheet = document.createElement('div');
+        sheet.className = 'offcanvas offcanvas-bottom picker-sheet';
+        sheet.id = sheetId;
+        sheet.tabIndex = -1;
+        sheet.setAttribute('aria-labelledby', `${sheetId}-title`);
+        sheet.innerHTML = `
+            <div class="offcanvas-header">
+                <h2 class="h5 mb-0" id="${sheetId}-title">${title}</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+            <div class="offcanvas-body pt-0"></div>`;
+        trigger.after(sheet);
+        const list = document.createElement('div');
+        list.className = 'picker-options';
+        list.setAttribute('role', 'listbox');
+        list.setAttribute('aria-labelledby', `${sheetId}-title`);
+        sheet.querySelector('.offcanvas-body').append(list);
+
+        const render = () => {
+            list.replaceChildren();
+            let group = null;
+            Array.from(select.children).forEach(child => {
+                if (child.tagName === 'OPTGROUP') {
+                    const heading = document.createElement('div');
+                    heading.className = 'picker-group';
+                    heading.textContent = child.label;
+                    list.append(heading);
+                    Array.from(child.children).forEach(option => list.append(optionButton(option)));
+                } else if (child.tagName === 'OPTION') {
+                    list.append(optionButton(child));
+                }
+            });
+        };
+        const optionButton = option => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'picker-option';
+            button.setAttribute('role', 'option');
+            const selected = option.value === select.value;
+            button.setAttribute('aria-selected', String(selected));
+            const label = document.createElement('span');
+            label.textContent = option.textContent.trim();
+            button.append(label);
+            if (selected) {
+                const check = document.createElement('span');
+                check.className = 'picker-check';
+                check.setAttribute('aria-hidden', 'true');
+                check.textContent = '\u2713';
+                button.append(check);
+            }
+            button.addEventListener('click', () => {
+                select.value = option.value;
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+                updateTrigger();
+                if (bootstrapSheet) bootstrapSheet.getOrCreateInstance(sheet).hide();
+                trigger.focus();
+            });
+            return button;
+        };
+        const updateTrigger = () => {
+            const option = select.selectedOptions[0];
+            trigger.textContent = option?.textContent.trim() || `Choose ${title.toLowerCase()}`;
+            trigger.classList.toggle('picker-trigger--empty', !select.value);
+        };
+        trigger.addEventListener('click', () => {
+            if (!bootstrapSheet) { select.classList.remove('visually-hidden'); select.tabIndex = 0; select.focus(); return; }
+            render();
+            bootstrapSheet.getOrCreateInstance(sheet).show();
+        });
+        select.addEventListener('change', updateTrigger);
+        updateTrigger();
+    });
+}
+
+function initializeHoursTotal() {
+    document.querySelectorAll('[data-hours-total-for]').forEach(output => {
+        const form = output.closest('form');
+        const hours = form?.querySelector('[name="duration_hours"]');
+        const minutes = form?.querySelector('[name="duration_minutes"]');
+        if (!hours || !minutes || hours.dataset.totalReady) return;
+        hours.dataset.totalReady = 'true';
+        const update = () => {
+            const h = parseInt(hours.value || '0', 10);
+            const m = parseInt(minutes.value || '0', 10);
+            const total = (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0);
+            output.textContent = total > 0
+                ? `Total: ${Math.floor(total / 60)} h ${total % 60} min`
+                : '';
+        };
+        hours.addEventListener('input', update);
+        minutes.addEventListener('input', update);
+        update();
+    });
+}
+
+function initializeDateShortcuts() {
+    document.querySelectorAll('[data-date-shortcuts]').forEach(group => {
+        const form = group.closest('form');
+        const date = form?.querySelector('input[name="volunteered_at"]');
+        if (!date || group.dataset.ready) return;
+        group.dataset.ready = 'true';
+        group.hidden = false;
+        group.querySelectorAll('[data-set-date]').forEach(button => {
+            button.addEventListener('click', () => {
+                const day = new Date();
+                if (button.dataset.setDate === 'yesterday') day.setDate(day.getDate() - 1);
+                const iso = [day.getFullYear(), String(day.getMonth() + 1).padStart(2, '0'), String(day.getDate()).padStart(2, '0')].join('-');
+                date.value = iso;
+                date.dispatchEvent(new Event('change', { bubbles: true }));
+                group.querySelectorAll('[data-set-date]').forEach(other => other.setAttribute('aria-pressed', String(other === button)));
+            });
+        });
+    });
+}
