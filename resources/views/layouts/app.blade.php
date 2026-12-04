@@ -79,6 +79,12 @@
                 {{ isset($org) && $org ? $org->name : 'Voluntrack' }}
             </a>
             <div class="d-flex align-items-center gap-2">
+                @if(isset($org) && $org)
+                    <nav class="d-flex align-items-center gap-1 me-1" aria-label="Organization">
+                        <a href="{{ route('org.home', $org) }}" class="btn btn-sm btn-link text-decoration-none" @if(request()->routeIs('org.home')) aria-current="page" @endif>Home</a>
+                        <a href="{{ route('org.hours.index', $org) }}" class="btn btn-sm btn-link text-decoration-none" @if(request()->routeIs('org.hours.index')) aria-current="page" @endif>Log hours</a>
+                    </nav>
+                @endif
                 @auth
                     @include('layouts.account-menu')
                 @else

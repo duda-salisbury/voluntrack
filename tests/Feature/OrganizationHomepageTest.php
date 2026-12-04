@@ -96,4 +96,24 @@ class OrganizationHomepageTest extends TestCase
         $this->get('/quiet-corner')->assertOk()->assertSee('/quiet-corner/log-hours', false);
         $this->get('/quiet-corner/log-hours')->assertOk()->assertSee('Submit Hours');
     }
+
+    public function test_search_results_open_the_organization_homepage(): void
+    {
+        $this->organization('Quiet Corner', 'quiet-corner');
+
+        $this->get('/?q=Quiet', ['HX-Request' => 'true'])
+            ->assertOk()
+            ->assertSee('href="'.url('/quiet-corner').'"', false)
+            ->assertDontSee('/quiet-corner/log-hours', false);
+    }
+
+    public function test_org_header_links_to_homepage_and_log_form(): void
+    {
+        $this->organization('Quiet Corner', 'quiet-corner');
+
+        $this->get('/quiet-corner/log-hours')
+            ->assertOk()
+            ->assertSee('aria-label="Organization"', false)
+            ->assertSee('href="'.url('/quiet-corner').'"', false);
+    }
 }
