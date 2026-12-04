@@ -65,7 +65,7 @@
     <a class="skip-link" href="#main-content">Skip to content</a>
     <nav class="navbar bg-body-tertiary border-bottom mb-4">
         <div class="container">
-            <a href="{{ isset($org) && $org ? route('org.hours.index', $org) : route('home') }}" class="navbar-brand fw-bold d-flex align-items-center gap-2">
+            <a href="{{ isset($org) && $org ? route('org.home', $org) : route('home') }}" class="navbar-brand fw-bold d-flex align-items-center gap-2">
                 @if(isset($org) && $org?->logo_url)
                     <img src="{{ $org->logo_url }}" alt="{{ $org->name }} logo"
                          style="height:32px;width:auto;object-fit:contain;">

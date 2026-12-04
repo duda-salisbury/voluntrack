@@ -122,7 +122,7 @@ Route::prefix('account/password')->name('account.password.')->group(function () 
 // Must be defined LAST so the {org:slug} wildcard doesn't swallow admin/auth routes
 // ---------------------------------------------------------------------------
 Route::prefix('{org:slug}')->name('org.')->group(function () {
-    Route::get('/', [VolunteerHourController::class, 'index'])->name('hours.legacy');
+    Route::get('/', [VolunteerHourController::class, 'home'])->name('home');
     Route::get('/log-hours', [VolunteerHourController::class, 'index'])->name('hours.index');
     Route::get('/manifest.webmanifest', [VolunteerHourController::class, 'manifest'])->name('manifest');
     Route::post('/hours',  [VolunteerHourController::class, 'store'])->name('hours.store');

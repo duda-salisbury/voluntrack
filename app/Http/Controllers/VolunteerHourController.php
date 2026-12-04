@@ -17,6 +17,31 @@ use Illuminate\Support\Facades\DB;
 class VolunteerHourController extends Controller
 {
     /**
+     * Show the organization's public homepage: upcoming events, affiliations
+     * and a clear route into logging hours.
+     */
+    public function home(Organization $org): View
+    {
+        abort_if(! $org->is_active, 404);
+
+        $upcomingEvents = $org->specialEvents()
+            ->with('locations')
+            ->where('is_active', true)
+            ->where(fn ($query) => $query
+                ->whereDate('ends_on', '>=', today())
+                ->orWhere(fn ($query) => $query->whereNull('ends_on')->whereDate('starts_on', '>=', today())))
+            ->orderBy('starts_on')
+            ->limit(24)
+            ->get();
+
+        $locations = Location::where('organization_id', $org->id)->active()->orderBy('name')->get();
+        $parent = $org->parentOrganization()->where('is_active', true)->first();
+        $children = $org->childOrganizations()->where('is_active', true)->orderBy('name')->get();
+
+        return view('hours.home', compact('org', 'upcomingEvents', 'locations', 'parent', 'children'));
+    }
+
+    /**
      * Show the public volunteer hour logging form for a specific organization.
      */
     public function index(Organization $org, Request $request): View

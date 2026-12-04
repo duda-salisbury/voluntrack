@@ -1,0 +1,99 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Location;
+use App\Models\Organization;
+use App\Models\SpecialEvent;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class OrganizationHomepageTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+    }
+
+    private function organization(string $name, string $slug, array $attributes = []): Organization
+    {
+        return Organization::create($attributes + [
+            'name' => $name,
+            'slug' => $slug,
+            'is_active' => true,
+            'accent_color' => '#245744',
+        ]);
+    }
+
+    public function test_homepage_lists_upcoming_events_and_links_to_logging_for_each_event(): void
+    {
+        $org = $this->organization('Quiet Corner', 'quiet-corner');
+        $location = Location::create(['organization_id' => $org->id, 'name' => 'Saddle Ridge', 'slug' => 'saddle-ridge', 'is_active' => true]);
+
+        $upcoming = SpecialEvent::create(['organization_id' => $org->id, 'name' => 'Spring Workday', 'starts_on' => today()->addDays(5), 'is_active' => true]);
+        $upcoming->locations()->attach($location);
+        SpecialEvent::create(['organization_id' => $org->id, 'name' => 'Last Year Cleanup', 'starts_on' => today()->subMonths(8), 'is_active' => true]);
+        SpecialEvent::create(['organization_id' => $org->id, 'name' => 'Hidden Event', 'starts_on' => today()->addDays(3), 'is_active' => false]);
+
+        $this->get('/quiet-corner')
+            ->assertOk()
+            ->assertSee('Spring Workday')
+            ->assertSee('Saddle Ridge')
+            ->assertSee('/quiet-corner/log-hours?event='.$upcoming->id, false)
+            ->assertDontSee('Last Year Cleanup')
+            ->assertDontSee('Hidden Event');
+    }
+
+    public function test_homepage_shows_an_event_still_running_today(): void
+    {
+        $org = $this->organization('Quiet Corner', 'quiet-corner');
+        SpecialEvent::create([
+            'organization_id' => $org->id, 'name' => 'Multi-day Trail Week',
+            'starts_on' => today()->subDays(2), 'ends_on' => today()->addDay(), 'is_active' => true,
+        ]);
+
+        $this->get('/quiet-corner')->assertOk()->assertSee('Multi-day Trail Week');
+    }
+
+    public function test_homepage_shows_empty_state_without_events(): void
+    {
+        $this->organization('Quiet Corner', 'quiet-corner');
+
+        $this->get('/quiet-corner')
+            ->assertOk()
+            ->assertSee('No upcoming events are scheduled right now');
+    }
+
+    public function test_homepage_links_parent_and_active_child_organizations(): void
+    {
+        $parent = $this->organization('Parent Club', 'parent-club');
+        $child = $this->organization('Trail Crew North', 'trail-crew-north', ['parent_organization_id' => $parent->id]);
+        $this->organization('Closed Crew', 'closed-crew', ['parent_organization_id' => $parent->id, 'is_active' => false]);
+
+        $this->get('/parent-club')
+            ->assertOk()
+            ->assertSee('Groups in Parent Club')
+            ->assertSee('/trail-crew-north', false)
+            ->assertSee('Trail Crew North')
+            ->assertDontSee('Closed Crew');
+
+        $this->get('/trail-crew-north')
+            ->assertOk()
+            ->assertSee('Part of')
+            ->assertSee('/parent-club', false)
+            ->assertSee('Parent Club');
+    }
+
+    public function test_homepage_hides_inactive_organizations_and_the_log_form_is_on_its_own_page(): void
+    {
+        $this->organization('Closed Org', 'closed-org', ['is_active' => false]);
+        $this->get('/closed-org')->assertNotFound();
+
+        $org = $this->organization('Quiet Corner', 'quiet-corner');
+        $this->get('/quiet-corner')->assertOk()->assertSee('/quiet-corner/log-hours', false);
+        $this->get('/quiet-corner/log-hours')->assertOk()->assertSee('Submit Hours');
+    }
+}
