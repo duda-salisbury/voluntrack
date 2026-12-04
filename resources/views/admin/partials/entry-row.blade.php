@@ -20,7 +20,7 @@
     </td>
     @endif
     <td>
-        {{ $entry->location?->name ?? 'Archived location' }}
+        {{ $entry->location?->name ?? ($entry->location_id ? 'Archived location' : 'No location') }}
         <span class="d-block small text-muted mt-1">{{ $entry->specialEvent?->name ?? 'Ordinary volunteering' }}</span>
     </td>
 

@@ -84,7 +84,7 @@ class VolunteerHourController extends Controller
 
         $rules = [
             'name'           => ($config->requireName ? 'required' : 'nullable') . '|string|max:255',
-            'location_id'    => ['bail', 'required', 'integer', Rule::exists('locations', 'id')->where('organization_id', $org->id)->where('is_active', true)->whereNull('deleted_at'), new EventLocation($request->input('special_event_id'), $org->id)],
+            'location_id'    => ['bail', 'nullable', 'integer', Rule::exists('locations', 'id')->where('organization_id', $org->id)->where('is_active', true)->whereNull('deleted_at'), new EventLocation($request->input('special_event_id'), $org->id)],
             'special_event_id' => ['bail', 'nullable', 'integer', Rule::exists('special_events', 'id')->where('organization_id', $org->id)->where('is_active', true)],
             'volunteered_at' => 'required|date|before_or_equal:today',
             'hours'          => 'required|numeric|min:0.01|max:24',
@@ -98,7 +98,6 @@ class VolunteerHourController extends Controller
 
         $validated = $request->validate($rules, [
             'name.required'                  => 'Please enter your name.',
-            'location_id.required'           => "Please select a {$config->labelLocation}.",
             'location_id.exists'             => "Invalid {$config->labelLocation} selected.",
             'volunteered_at.required'        => 'Please enter the date you volunteered.',
             'volunteered_at.date'            => 'Please enter a valid date.',

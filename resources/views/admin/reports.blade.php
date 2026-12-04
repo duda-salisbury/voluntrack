@@ -31,7 +31,7 @@
         <div class="col-lg-6"><section class="card h-100"><div class="card-body"><h2 class="h4 mb-3">{{ $heading }}</h2>
             <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th scope="col">{{ $relation === 'location' ? 'Location' : 'Event' }}</th><th scope="col" class="text-end">Submissions</th><th scope="col" class="text-end">Hours</th></tr></thead><tbody>
                 @forelse($rows as $row)
-                    <tr><th scope="row" class="fw-normal">{{ $row->$relation?->name ?? ($relation === 'specialEvent' ? 'Ordinary volunteering (no event)' : 'Archived location') }}</th><td class="text-end">{{ number_format($row->submissions) }}</td><td class="text-end fw-semibold">{{ number_format($row->total, 1) }}</td></tr>
+                    <tr><th scope="row" class="fw-normal">{{ $row->$relation?->name ?? ($relation === 'specialEvent' ? 'Ordinary volunteering (no event)' : ($row->location_id ? 'Archived location' : 'No location')) }}</th><td class="text-end">{{ number_format($row->submissions) }}</td><td class="text-end fw-semibold">{{ number_format($row->total, 1) }}</td></tr>
                 @empty
                     <tr><td colspan="3" class="text-muted py-4">No contributions match these filters.</td></tr>
                 @endforelse

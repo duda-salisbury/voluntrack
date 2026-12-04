@@ -81,7 +81,7 @@ function updateVolunteerContext(form, initialize = false) {
     }
 
     form.querySelector('[data-context-event]').textContent = eventOption.dataset.eventName;
-    const locationName = location.value ? location.selectedOptions[0].textContent.trim() : 'Choose a location';
+    const locationName = location.value ? location.selectedOptions[0].textContent.trim() : 'No location';
     const formattedDate = date.value
         ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${date.value}T00:00:00Z`))
         : 'Choose a date';

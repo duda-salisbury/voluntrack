@@ -46,8 +46,8 @@
                 <div class="form-text" data-context-date-status role="status"></div>
             </div>
             <div class="{{ $events->isNotEmpty() ? 'col-md-4' : 'col-md-8' }}">
-                <label for="location_id" class="form-label">{{ $org->config->labelLocation }} <span class="text-danger">*</span></label>
-                <select name="location_id" id="location_id" class="form-select @error('location_id') is-invalid @enderror" required
+                <label for="location_id" class="form-label">{{ $org->config->labelLocation }} <span class="text-muted fw-normal">(optional)</span></label>
+                <select name="location_id" id="location_id" class="form-select @error('location_id') is-invalid @enderror"
                     data-remember-location="{{ $org->id }}" data-restore-location="{{ session()->hasOldInput('location_id') ? 'false' : 'true' }}">
                     <option value="">Choose {{ strtolower($org->config->labelLocation) }}...</option>
                     @foreach($locations as $location)

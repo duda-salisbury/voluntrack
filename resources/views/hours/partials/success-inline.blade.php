@@ -5,7 +5,7 @@
     <div class="volunteer-context mb-3">
         <div>
             <strong>{{ intdiv($durationMinutes, 60) }} h {{ $durationMinutes % 60 }} min &middot; {{ $org->name }}</strong>
-            <div class="text-muted small">{{ $entry->volunteered_at->format('M j, Y') }} &middot; {{ $entry->location?->name }}@if($entry->specialEvent) &middot; {{ $entry->specialEvent->name }}@endif</div>
+            <div class="text-muted small">{{ $entry->volunteered_at->format('M j, Y') }} &middot; {{ $entry->location?->name ?? 'No location' }}@if($entry->specialEvent) &middot; {{ $entry->specialEvent->name }}@endif</div>
             @if($entry->name)<div class="text-muted small">{{ $entry->name }}</div>@endif
         </div>
     </div>
