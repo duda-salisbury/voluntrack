@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\SpecialEventController;
 use App\Http\Controllers\Volunteer\AuthController as VolunteerAuthController;
+use App\Http\Controllers\Volunteer\EmailVerificationController;
 use App\Http\Controllers\Volunteer\ForgotPasswordController;
 use App\Http\Controllers\Volunteer\HistoryController as VolunteerHistoryController;
 use App\Http\Controllers\Volunteer\ResetPasswordController;
@@ -106,7 +107,17 @@ Route::middleware(['admin'])->prefix('admin')->name('admin.')->group(function ()
     Route::resource('users', UserController::class)->except(['show']);
     Route::post('users/{user}/password-reset', [UserController::class, 'sendPasswordReset'])
         ->middleware('throttle:6,1')->name('users.password-reset');
+    Route::post('users/{user}/verification-email', [UserController::class, 'sendVerification'])
+        ->middleware('throttle:6,1')->name('users.verification-email');
 });
+
+// ---------------------------------------------------------------------------
+// Email confirmation (global; links must resolve without an organization slug)
+// ---------------------------------------------------------------------------
+Route::get('/account/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+    ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+Route::middleware(['auth', 'throttle:6,1'])->post('/account/email/verification-notification', [EmailVerificationController::class, 'resend'])
+    ->name('verification.send');
 
 // ---------------------------------------------------------------------------
 // Global volunteer password reset (org-agnostic — email links must resolve

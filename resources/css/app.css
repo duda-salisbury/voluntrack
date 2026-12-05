@@ -271,3 +271,10 @@ a { text-underline-offset: .18em; }
 .date-shortcuts .btn[aria-pressed="true"] { background: #e8f1eb; border-color: #245744; color: #174b3c; font-weight: 650; }
 .picker-sheet .btn-close { padding: .85rem; margin: -.5rem -.5rem -.5rem 0; }
 .public-shell .navbar-brand + div a[aria-current="page"] { font-weight: 700; text-decoration: underline; text-underline-offset: .25em; }
+
+/* Email confirmation */
+.verify-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; margin: 0 0 1.25rem; padding: .85rem 1rem; border-radius: .9rem; background: #fff8e6; border: 1px solid #f1d98a; color: #5c4300; }
+.verify-banner p { margin: 0; font-size: .95rem; }
+.verify-banner .btn { min-height: 44px; white-space: nowrap; font-weight: 650; }
+.verify-banner-email { overflow-wrap: anywhere; font-weight: 650; }
+.verified-mark { width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; background: #e8f1eb; color: #174b3c; font-size: 2rem; font-weight: 700; }

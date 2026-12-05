@@ -30,11 +30,15 @@ class AccountController extends Controller
         ]);
         $user = $request->user();
         $user->name = $data['name'];
-        if ($user->email !== $data['email']) {
+        $emailChanged = $user->email !== $data['email'];
+        if ($emailChanged) {
             $user->email = $data['email'];
             $user->email_verified_at = null;
         }
         $user->save();
+        if ($emailChanged) {
+            $user->sendEmailVerificationNotification();
+        }
         if ($user->wasChanged(['name', 'email'])) {
             Audit::record('account.profile_updated', 'account', 'Updated account profile', actorId: $user->id, subjectUserId: $user->id);
         }

@@ -20,6 +20,8 @@
             <a href="{{ route('org.hours.index', $org) }}" class="btn btn-log btn-lg">Log volunteer hours</a>
             @auth
                 <a href="{{ route('org.account.history', $org) }}" class="btn btn-outline-secondary">My hours</a>
+            @else
+                <a href="{{ route('org.account.register', $org) }}" class="btn btn-outline-secondary">Create account</a>
             @endauth
         </div>
     </section>

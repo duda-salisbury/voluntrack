@@ -94,17 +94,13 @@ class UserController extends Controller
     public function sendPasswordReset(Request $request, User $user): RedirectResponse
     {
         $actor = $request->user();
-        $orgId = $actor->adminOrganizationId();
-        abort_if($orgId === null && ! $actor->isSuperAdmin(), 403);
-        if ($orgId !== null) {
-            abort_unless($user->hasOrganizationRole($orgId), 404);
-        }
+        $this->authorizeAccountAction($actor, $user);
 
         $status = Password::sendResetLink(['email' => $user->email]);
 
         if ($status === Password::RESET_LINK_SENT) {
             Audit::record('account.password_reset_sent', 'account', 'Administrator sent a password reset email',
-                actorId: $actor->id, organizationId: $orgId, subjectUserId: $user->id);
+                actorId: $actor->id, organizationId: $actor->adminOrganizationId(), subjectUserId: $user->id);
 
             return back()->with('success', "Password reset email sent to {$user->email}.");
         }
@@ -114,6 +110,38 @@ class UserController extends Controller
         }
 
         return back()->with('error', 'The password reset email could not be sent. Check mail configuration and try again.');
+    }
+
+    /**
+     * Resend the confirmation email for a member whose address is not yet confirmed.
+     */
+    public function sendVerification(Request $request, User $user): RedirectResponse
+    {
+        $actor = $request->user();
+        $this->authorizeAccountAction($actor, $user);
+
+        if ($user->hasVerifiedEmail()) {
+            return back()->with('success', "{$user->email} is already confirmed.");
+        }
+
+        $user->sendEmailVerificationNotification();
+        Audit::record('account.verification_email_sent', 'account', 'Administrator sent an email confirmation link',
+            actorId: $actor->id, organizationId: $actor->adminOrganizationId(), subjectUserId: $user->id);
+
+        return back()->with('success', "Confirmation email sent to {$user->email}.");
+    }
+
+    /**
+     * Account-level actions an administrator can take on a person: org admins
+     * only for members of their own organization; platform admins for any active account.
+     */
+    private function authorizeAccountAction(User $actor, User $user): void
+    {
+        $orgId = $actor->adminOrganizationId();
+        abort_if($orgId === null && ! $actor->isSuperAdmin(), 403);
+        if ($orgId !== null) {
+            abort_unless($user->hasOrganizationRole($orgId), 404);
+        }
     }
 
     public function destroy(Request $request, User $user): RedirectResponse

@@ -15,6 +15,8 @@ use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Event;
 
@@ -57,6 +59,12 @@ class AppServiceProvider extends ServiceProvider
             'account.password_reset', 'account', 'Completed a password reset', actorId: $event->user->getAuthIdentifier(),
             subjectUserId: $event->user->getAuthIdentifier()
         ));
+        VerifyEmail::toMailUsing(fn ($notifiable, string $url) => (new MailMessage)
+            ->subject('Confirm your Voluntrack email')
+            ->greeting("Hi {$notifiable->name},")
+            ->line('Please confirm this email address so we can keep your volunteer account secure.')
+            ->action('Confirm email address', $url)
+            ->line('This link expires in 60 minutes. If you did not create a Voluntrack account, you can ignore this message.'));
         ResetPassword::createUrlUsing(fn ($user, $token) => route('account.password.reset', [
             'token' => $token,
             'email' => $user->getEmailForPasswordReset(),

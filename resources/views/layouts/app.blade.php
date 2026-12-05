@@ -116,6 +116,16 @@
     @endif
 
     <main id="main-content">
+        @auth
+            @unless(auth()->user()->hasVerifiedEmail())
+                <div class="container">
+                    <div class="verify-banner" role="status">
+                        <p><strong>Confirm your email.</strong> Link sent to <span class="verify-banner-email">{{ auth()->user()->email }}</span>. Your hours are saved either way.</p>
+                        <form method="POST" action="{{ route('verification.send') }}">@csrf<button type="submit" class="btn btn-sm btn-warning">Resend link</button></form>
+                    </div>
+                </div>
+            @endunless
+        @endauth
         <div class="container"><div class="alert alert-danger d-none" id="request-error" role="alert" tabindex="-1"></div></div>
         @yield('content')
     </main>
