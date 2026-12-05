@@ -87,6 +87,35 @@ class UserController extends Controller
         abort(403, 'Personal details can only be changed by the account owner.');
     }
 
+    /**
+     * Resend a password reset email to a member of the admin's organization.
+     * Platform administrators may send to any active account.
+     */
+    public function sendPasswordReset(Request $request, User $user): RedirectResponse
+    {
+        $actor = $request->user();
+        $orgId = $actor->adminOrganizationId();
+        abort_if($orgId === null && ! $actor->isSuperAdmin(), 403);
+        if ($orgId !== null) {
+            abort_unless($user->hasOrganizationRole($orgId), 404);
+        }
+
+        $status = Password::sendResetLink(['email' => $user->email]);
+
+        if ($status === Password::RESET_LINK_SENT) {
+            Audit::record('account.password_reset_sent', 'account', 'Administrator sent a password reset email',
+                actorId: $actor->id, organizationId: $orgId, subjectUserId: $user->id);
+
+            return back()->with('success', "Password reset email sent to {$user->email}.");
+        }
+
+        if ($status === Password::RESET_THROTTLED) {
+            return back()->with('error', "A reset email was sent to {$user->email} within the last minute. Try again shortly.");
+        }
+
+        return back()->with('error', 'The password reset email could not be sent. Check mail configuration and try again.');
+    }
+
     public function destroy(Request $request, User $user): RedirectResponse
     {
         $actor = $request->user();

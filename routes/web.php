@@ -104,6 +104,8 @@ Route::middleware(['admin'])->prefix('admin')->name('admin.')->group(function ()
 
     // Users
     Route::resource('users', UserController::class)->except(['show']);
+    Route::post('users/{user}/password-reset', [UserController::class, 'sendPasswordReset'])
+        ->middleware('throttle:6,1')->name('users.password-reset');
 });
 
 // ---------------------------------------------------------------------------

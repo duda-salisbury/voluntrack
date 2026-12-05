@@ -19,6 +19,9 @@
             @if($orgId === null || $membership->id === $orgId)<div>{{ $membership->name }} <span class="badge bg-primary-subtle text-primary">{{ ucfirst($membership->pivot->role) }}</span></div>@endif
         @endforeach
         </td><td>
+        @if($user->id !== auth()->id() && $user->email)
+            <form method="POST" action="{{ route('admin.users.password-reset', $user) }}" class="mb-2">@csrf @include('admin.partials.workspace-context')<button class="btn btn-sm btn-outline-primary">Resend password reset</button></form>
+        @endif
         @foreach($user->organizations as $membership)
             @if(($orgId === null || $membership->id === $orgId) && $user->id !== auth()->id() && (auth()->user()->isSuperAdmin() || $membership->pivot->role !== 'admin'))
             <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('Remove this membership? The account and recorded hours will remain.')">@csrf @include('admin.partials.workspace-context') @method('DELETE')<input type="hidden" name="organization_id" value="{{ $membership->id }}"><button class="btn btn-sm btn-outline-secondary">Remove from {{ $membership->name }}</button></form>
